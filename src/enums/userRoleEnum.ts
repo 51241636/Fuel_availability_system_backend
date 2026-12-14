@@ -1,5 +1,6 @@
 export enum userRoles {
-  ADMIN,
-  DRIVER,
-  OWNER,
+  ADMIN = "admin",
+  CUSTOMER = "customer",
+  OWNER = "owner",
+  DRIVER = "driver",
 }

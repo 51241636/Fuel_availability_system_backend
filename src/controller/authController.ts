@@ -1,26 +1,24 @@
 import { Request, Response } from "express";
-import user from "../Repository/user";
+import crypto from "crypto";
+import { AuthDTO, CreateAdminDTO } from "../DTO/authDTO";
 import {
-  generateAccessToken,
-  JwtPayload,
-  generateRefreshToken,
-} from "../util/jwtToken";
-import { AuthDTO } from "../DTO/authDTO";
-import {
+  createAdminService,
   getMyDetailsService,
   loginService,
   saveUserService,
 } from "../service/authService";
 import { UserDTO } from "../DTO/userDTO";
 import { AuthRequest } from "../middlewares/authMiddleware";
-import PaymentModel from "../Repository/payments";
 import { savePendingpayment } from "../service/paymentHandleService";
 import { paymentService } from "../service/paymentService";
 
 export const login = async (req: Request, res: Response) => {
   try {
     const authDTO: AuthDTO = req.body;
+    console.log("Login attempt:", { username: authDTO.username, role: authDTO.role });
+
     const result = await loginService(authDTO);
+
     res.cookie("refreshToken", result.refreshToken, {
       httpOnly: true,
       secure: true,
@@ -29,18 +27,31 @@ export const login = async (req: Request, res: Response) => {
       path: "/",
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       message: "user logging successfully",
-      accessToken: (await result).accessToken,
-      userData: (await result).loginUserDetails,
+      accessToken: result.accessToken,
+      userData: result.loginUserDetails,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "login failed";
-    const status =
-      message === "user not found or user password not correct" ||
-      message === "username and password reqired"
-        ? 404
-        : 401;
+    console.error("Login failed:", message);
+
+    let status = 401;
+    if (
+      message.toLowerCase().includes("required") ||
+      message.toLowerCase().includes("fill a valid")
+    ) {
+      status = 400;
+    } else if (
+      message.toLowerCase().includes("pending") ||
+      message.toLowerCase().includes("inactive") ||
+      message.toLowerCase().includes("access for role")
+    ) {
+      status = 403;
+    } else if (message.toLowerCase().includes("not found")) {
+      status = 404;
+    }
+
     return res.status(status).json({
       success: false,
       message,
@@ -48,7 +59,43 @@ export const login = async (req: Request, res: Response) => {
   }
 };
 
-// register new  user
+// Dedicated admin login endpoint
+export const adminLogin = async (req: Request, res: Response) => {
+  req.body.role = "admin";
+  return login(req, res);
+};
+
+// Add admin for the system
+export const createAdmin = async (req: AuthRequest, res: Response) => {
+  try {
+    const adminDTO: CreateAdminDTO = req.body;
+    const createdAdmin = await createAdminService(adminDTO);
+
+    return res.status(201).json({
+      success: true,
+      message: "Admin created successfully",
+      admin: {
+        id: createdAdmin._id,
+        firstName: createdAdmin.firstName,
+        userName: createdAdmin.userName,
+        email: createdAdmin.email,
+        contact: createdAdmin.contact,
+        address: createdAdmin.address,
+        userRole: createdAdmin.userRole,
+        userStatus: createdAdmin.userStatus,
+      },
+    });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Failed to create admin";
+    return res.status(400).json({
+      success: false,
+      message,
+    });
+  }
+};
+
+// Register new user (customer / owner)
 export const registerUser = async (req: Request, res: Response) => {
   try {
     const userDTO: UserDTO = req.body;

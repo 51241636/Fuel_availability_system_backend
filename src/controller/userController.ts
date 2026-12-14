@@ -7,9 +7,12 @@ import {
   deleteUserService,
   getAllUsersService,
   updateUserSerivice,
+  updateUserStatusService,
+  approveUserService,
 } from "../service/userService";
 import { json } from "stream/consumers";
 import { AuthRequest } from "../middlewares/authMiddleware";
+import { statusManage } from "../enums/statusManage";
 
 // update saved user
 export const updateUser = async (
@@ -80,4 +83,58 @@ export const getAllUsers = async (
   res.status(200).json({
     json: allUsers,
   });
+};
+
+// Admin updates user status (ACTIVE, INACTIVE, PENDING)
+export const updateUserStatus = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const userId = req.params.id as string;
+    const { status } = req.body;
+
+    if (!status || !Object.values(statusManage).includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid status. Must be ACTIVE, INACTIVE, or PENDING",
+      });
+    }
+
+    const updatedUser = await updateUserStatusService(userId, status);
+    return res.status(200).json({
+      success: true,
+      message: `User status updated to ${status}`,
+      user: updatedUser,
+    });
+  } catch (error: any) {
+    return res.status(400).json({
+      success: false,
+      message: error.message || "Failed to update user status",
+    });
+  }
+};
+
+// Admin approves a station owner (sets status to ACTIVE and verifies payment)
+export const approveUserByAdmin = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const userId = req.params.id as string;
+    const approvedUser = await approveUserService(userId);
+
+    return res.status(200).json({
+      success: true,
+      message: `Station owner ${approvedUser.userName} has been approved and activated!`,
+      user: approvedUser,
+    });
+  } catch (error: any) {
+    return res.status(400).json({
+      success: false,
+      message: error.message || "Failed to approve station owner",
+    });
+  }
 };

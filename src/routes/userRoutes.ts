@@ -1,9 +1,11 @@
 import { Router } from "express";
 import {
+  approveUserByAdmin,
   changePassword,
   deleteUser,
   getAllUsers,
   updateUser,
+  updateUserStatus,
 } from "../controller/userController";
 import { newAccessToken } from "../util/refreshToken";
 import { authenticate } from "../middlewares/authMiddleware";
@@ -38,6 +40,19 @@ router.delete(
 router.get("/getAllUsers", authenticate, getAllUsers);
 router.post("/generateNewToken", newAccessToken);
 
+// Admin-only user approval & status management
+router.patch(
+  "/updateUserStatus/:id",
+  authenticate,
+  roleAuthenticate("admin"),
+  updateUserStatus,
+);
+router.patch(
+  "/approveUser/:id",
+  authenticate,
+  roleAuthenticate("admin"),
+  approveUserByAdmin,
+);
 
 // Forgot Password
 router.post("/forgotPassword", forgotPassword);

@@ -1,25 +1,32 @@
 import { Response } from "express";
 import { AuthRequest } from "../middlewares/authMiddleware";
 import { UpdateFuelDetailsService } from "../service/fuelService";
+import { Types } from "mongoose";
 
 export const UpdateFuelDetails = async (req: AuthRequest, res: Response) => {
   try {
     const stationId = req.params.stationId as string;
+    const userId = req.userId;
     const { fuels } = req.body;
 
-    const updateFuelDetails = UpdateFuelDetailsService(stationId, fuels);
-    res.status(200).json({
-      message: "fuel details update successfully",
-      station: updateFuelDetails,
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const { station, autoEntries } = await UpdateFuelDetailsService(
+      stationId,
+      new Types.ObjectId(userId),
+      fuels,
+    );
+
+    return res.status(200).json({
+      message: "Fuel details updated successfully",
+      station,
+      autoEntries,  // tells frontend what was auto-recorded in finance
     });
   } catch (error) {
     console.log(error);
-    const message =
-      error instanceof Error ? error.message : "something went wrong";
-    const status = 404;
-    return res.status(status).json({
-      success: false,
-      message,
-    });
+    const message = error instanceof Error ? error.message : "Something went wrong";
+    return res.status(404).json({ success: false, message });
   }
 };

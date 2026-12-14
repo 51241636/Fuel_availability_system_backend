@@ -16,22 +16,22 @@ export const verifyPayHereNotification = (
 
   const hashedSecret = crypto
     .createHash("md5")
-    .update(merchantSecret)
+    .update(merchantSecret.trim())
     .digest("hex")
     .toUpperCase();
 
   const localMd5sig = crypto
     .createHash("md5")
     .update(
-      merchantId +
-        orderId +
-        payhereAmount +
-        payhereCurrency +
-        statusCode +
+      merchantId.trim() +
+        orderId.trim() +
+        payhereAmount.trim() +
+        payhereCurrency.trim() +
+        statusCode.trim() +
         hashedSecret,
     )
     .digest("hex")
     .toUpperCase();
 
-  return localMd5sig === receivedMd5sig.toUpperCase();
+  return localMd5sig === receivedMd5sig.trim().toUpperCase();
 };

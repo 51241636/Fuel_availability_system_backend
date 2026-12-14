@@ -23,7 +23,7 @@ const paymentSchema = new Schema<IPayment>(
     },
     status: {
       type: String,
-      enum: ["PENDING", "SUCCESS", "FAILED"],
+      enum: ["PENDING", "SUCCESS", "FAILED", "CANCELLED"],
       default: "PENDING",
     },
     paymentId: {

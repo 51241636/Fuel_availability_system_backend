@@ -1,4 +1,5 @@
 import { Types } from "mongoose";
+import { emitStationStockUpdate } from "./stockEvents";
 import { FuelStationDTO } from "../DTO/fuelStationDTO";
 import IStation from "../interface/fuelStationInterface";
 import fuelStation from "../Repository/fuelStation";
@@ -73,6 +74,7 @@ export const updateUserStationDetails = async (
   if (!updateFillingDetail) {
     throw new Error("fuel station not updated successfully");
   }
+  emitStationStockUpdate(updateFillingDetail, "station_edit");
   return updateFillingDetail;
 };
 

@@ -1,5 +1,5 @@
-
 import express, { NextFunction, Request, Response } from "express";
+import http from "http";
 import connectDB from "./config/database";
 
 import cors from "cors";
@@ -14,6 +14,11 @@ import stationRouter from "./routes/fuelStationRoute";
 import fuelRouter from "./routes/fuelRoute";
 import logOutRouter from "./routes/logOutRoute";
 import paymentRouter from "./routes/paymentRoute";
+import financeRouter from "./routes/financeRoute";
+import bookingRouter from "./routes/bookingRoute";
+import { seedDefaultAdmin } from "./util/seedAdmin";
+import { initSocket } from "./config/socket";
+import { getAllowedOrigins } from "./config/cors";
 
 dotenv.config();
 
@@ -24,11 +29,7 @@ const PORT = Number(process.env.PORT) || 3000;
 
 const app = express();
 
-const allowedOrigins = [
-  "https://fuel-availability-system-frontend-8.vercel.app",
-  "https://fuel-availability-system-frontend-8jo2-git-main-pis9.vercel.app",
-  "http://localhost:5173",
-];
+const allowedOrigins = getAllowedOrigins();
 
 const corsOptions: cors.CorsOptions = {
   origin: (origin, callback) => {
@@ -59,6 +60,8 @@ app.use("/api", stationRouter);
 app.use("/api", fuelRouter);
 app.use("/api", logOutRouter);
 app.use("/api", paymentRouter);
+app.use("/api", financeRouter);
+app.use("/api", bookingRouter);
 
 // Health Check
 app.get("/", (req, res) => {
@@ -75,13 +78,18 @@ app.use(
   }
 );
 
-// Start server after database connection
+// Start server after database connection and admin seeding
 const startServer = async () => {
   try {
     await connectDB();
+    await seedDefaultAdmin();
 
-    app.listen(PORT, "0.0.0.0", () => {
-      console.log(`PumpCheck server running on port ${PORT}`);
+    // Socket.IO shares the same HTTP server/port as the REST API
+    const httpServer = http.createServer(app);
+    initSocket(httpServer);
+
+    httpServer.listen(PORT, "0.0.0.0", () => {
+      console.log(`PumpCheck server running on port ${PORT} (Socket.IO enabled)`);
     });
   } catch (error) {
     console.error("Server startup failed:", error);

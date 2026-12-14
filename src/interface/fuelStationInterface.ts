@@ -11,6 +11,8 @@ export interface Fuel {
   tankCapacity: number;
   currentStock: number;
   fuelPrice: number;
+  /** Purchase/cost price per litre — used for auto-profit calculation */
+  fuelCostPrice: number;
 }
 
 export default interface IStation {

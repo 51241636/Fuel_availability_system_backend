@@ -17,8 +17,6 @@ export const forgotPassword = async (
   try {
     const email = String(req.body.email || "").trim().toLowerCase();
 
-    console.log(email)
-
     if (!email) {
       return res.status(400).json({
         message: "Email is required",

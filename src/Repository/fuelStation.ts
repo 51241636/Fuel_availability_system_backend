@@ -82,6 +82,11 @@ const stationSchema = new Schema<IStation>({
         require: true,
         min: 0,
       },
+      fuelCostPrice: {
+        type: Number,
+        default: 0,
+        min: 0,
+      },
     },
   ],
   openTime: {

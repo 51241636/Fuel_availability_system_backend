@@ -84,8 +84,47 @@ export const deleteUserService = async (userId: string) => {
   return await findUser.save();
 };
 
+export const updateUserStatusService = async (
+  userId: string,
+  newStatus: statusManage,
+) => {
+  if (!userId) {
+    throw new Error("User ID is required");
+  }
+  const findUser = await user.findById(userId);
+  if (!findUser) {
+    throw new Error("User not found");
+  }
+
+  findUser.userStatus = newStatus;
+  return await findUser.save();
+};
+
+export const approveUserService = async (userId: string) => {
+  if (!userId) {
+    throw new Error("User ID is required");
+  }
+  const findUser = await user.findById(userId);
+  if (!findUser) {
+    throw new Error("User not found");
+  }
+
+  findUser.userStatus = statusManage.ACTIVE;
+  // If payment was marked PENDING for owner, set to SUCCESS upon admin approval
+  if (
+    findUser.userRole?.toLowerCase() === "owner" &&
+    findUser.paymentStatus === "PENDING"
+  ) {
+    findUser.paymentStatus = "SUCCESS";
+  }
+
+  return await findUser.save();
+};
+
 export const getAllUsersService = async () => {
-  const allUsers = user.find({});
+  const allUsers = await user
+    .find({})
+    .select("-password -resetOtpHash -resetOtpExpires -resetOtpAttempts");
   if (!allUsers) {
     throw new Error("not add Users");
   }

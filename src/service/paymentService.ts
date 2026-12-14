@@ -5,8 +5,8 @@ export const paymentService = (
   amount: number,
   currency: string,
 ) => {
-  const merchentId = process.env.PAYHERE_MERCHANT_ID!;
-  const merchantSecret = process.env.PAYHERE_MERCHANT_SECRET!;
+  const merchentId = (process.env.PAYHERE_MERCHANT_ID || "").trim();
+  const merchantSecret = (process.env.PAYHERE_MERCHANT_SECRET || "").trim();
 
   if (!merchantSecret) {
     throw new Error("PayHere merchant secret is missing");
